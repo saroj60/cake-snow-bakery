@@ -177,12 +177,22 @@ const Products = () => {
                   filteredProducts.map(product => (
                     <tr key={product.id} className="hover:bg-surface-container-low/50 transition-colors">
                       <td className="px-4 py-3">
-                        <img 
-                          src={product.image || 'https://via.placeholder.com/50'} 
-                          alt={product.name} 
-                          className="w-12 h-12 object-cover rounded-md border border-outline-variant/30 bg-surface-variant"
-                          onError={(e) => e.target.src = 'https://via.placeholder.com/50'}
-                        />
+                        {product.image ? (
+                          <a href={product.image} target="_blank" rel="noreferrer" title="Click to view full size" className="cursor-pointer hover:opacity-80 transition-opacity block">
+                            <img 
+                              src={product.image} 
+                              alt={product.name} 
+                              className="w-12 h-12 object-cover rounded-md border border-outline-variant/30 bg-surface-variant"
+                              onError={(e) => e.target.src = 'https://via.placeholder.com/50'}
+                            />
+                          </a>
+                        ) : (
+                          <img 
+                            src="https://via.placeholder.com/50"
+                            alt={product.name} 
+                            className="w-12 h-12 object-cover rounded-md border border-outline-variant/30 bg-surface-variant"
+                          />
+                        )}
                       </td>
                       <td className="px-4 py-3 font-medium text-on-surface">{product.name}</td>
                       <td className="px-4 py-3 text-sm text-on-surface-variant">{product.category || 'N/A'}</td>
@@ -320,7 +330,9 @@ const Products = () => {
                     <label className="block text-sm font-medium mb-1 text-on-surface">Product Image</label>
                     <div className="flex gap-4 items-center bg-surface-container-low p-3 rounded-xl border border-outline-variant/30">
                       {formData.image ? (
-                        <img src={formData.image} alt="Preview" className="w-16 h-16 object-cover rounded-lg border border-outline-variant bg-surface" />
+                        <a href={formData.image} target="_blank" rel="noreferrer" title="Click to view full size" className="cursor-pointer hover:opacity-80 transition-opacity block flex-shrink-0">
+                          <img src={formData.image} alt="Preview" className="w-16 h-16 object-cover rounded-lg border border-outline-variant bg-surface" />
+                        </a>
                       ) : (
                         <div className="w-16 h-16 rounded-lg border border-outline-variant border-dashed flex items-center justify-center text-on-surface-variant bg-surface">
                           <Plus size={20} className="opacity-50" />

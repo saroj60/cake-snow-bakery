@@ -75,16 +75,25 @@ const Hero = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [trendingFlavors, setTrendingFlavors] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const navigate = useNavigate();
 
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
+      setShowSuggestions(false);
       navigate(`/cakes?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
   useEffect(() => {
+    // Fetch products for search suggestions
+    fetch('/api/products')
+      .then(res => res.json())
+      .then(data => setProducts(data.filter(p => p.isActive !== false)))
+      .catch(err => console.error('Error fetching products:', err));
+
     // Fetch dynamic trending flavors
     fetch('/api/settings')
       .then(res => res.json())
@@ -98,6 +107,16 @@ const Hero = () => {
       })
       .catch(err => console.error('Error fetching trending flavors:', err));
   }, []);
+
+  const filteredProducts = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const query = searchQuery.toLowerCase();
+    return products.filter(p => 
+      p.name.toLowerCase().includes(query) || 
+      (p.category && p.category.toLowerCase().includes(query)) ||
+      (p.description && p.description.toLowerCase().includes(query))
+    ).slice(0, 5); // Limit to top 5 results
+  }, [searchQuery, products]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -135,13 +154,13 @@ const Hero = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full flex flex-col lg:flex-row items-center h-full">
         
         {/* Left Content */}
-        <div className="flex flex-col lg:w-1/2 pt-10 lg:pt-0 text-center lg:text-left order-2 lg:order-1">
+        <div className="flex flex-col w-full lg:w-1/2 pt-10 lg:pt-0 text-center lg:text-left order-2 lg:order-1 max-w-[100vw] overflow-x-hidden pb-4">
           
           <motion.div 
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="mb-2"
+            className="mb-2 w-full"
           >
             <span className="font-headline-xl text-2xl md:text-3xl text-[#FACC15] italic tracking-wide">
               Welcome to Cake Snow Bakery
@@ -152,12 +171,13 @@ const Hero = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
+            className="w-full"
           >
-            <h1 className="font-headline-xl text-5xl md:text-7xl text-white leading-tight mb-4 tracking-tight drop-shadow-lg">
+            <h1 className="font-headline-xl text-4xl sm:text-5xl md:text-7xl text-white leading-tight mb-4 tracking-tight drop-shadow-lg break-words">
               Where Every Bite <br className="hidden lg:block"/> Tells a Sweet Story
-              <span className="text-[#FACC15] text-4xl md:text-5xl ml-2">♥</span>
+              <span className="text-[#FACC15] text-3xl sm:text-4xl md:text-5xl ml-2 inline-block">♥</span>
             </h1>
-            <p className="font-body-lg text-[#d1c1d9] max-w-lg mx-auto lg:mx-0 leading-relaxed text-sm md:text-lg mb-8">
+            <p className="font-body-lg text-[#d1c1d9] max-w-lg mx-auto lg:mx-0 leading-relaxed text-sm md:text-lg mb-8 px-2 sm:px-0">
               Handcrafted with love in Lalitpur — from dreamy cakes &amp; flaky pastries to aromatic coffee &amp; heartfelt surprise gifts. Every creation is a little piece of happiness, baked just for you.
             </p>
           </motion.div>
@@ -167,17 +187,17 @@ const Hero = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4, duration: 0.6 }}
-            className="flex flex-row flex-wrap gap-4 justify-center lg:justify-start mb-12"
+            className="flex flex-row flex-wrap gap-3 sm:gap-4 justify-center lg:justify-start mb-10 w-full px-2 sm:px-0"
           >
             <Link 
               to="/cakes"
-              className="flex items-center justify-center px-8 py-3 bg-[#FACC15] text-[#2A0845] font-bold rounded-lg transition-all hover:bg-[#e6bb10] shadow-lg hover:-translate-y-1"
+              className="flex items-center justify-center px-6 sm:px-8 py-3 bg-[#FACC15] text-[#2A0845] font-bold rounded-lg transition-all hover:bg-[#e6bb10] shadow-lg hover:-translate-y-1 text-sm sm:text-base w-full sm:w-auto"
             >
               Order Now
             </Link>
             <a 
               href="https://wa.me/9805190278" target="_blank" rel="noreferrer"
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-transparent border border-white/30 text-white font-bold rounded-lg hover:bg-white dark:bg-[#1D0A2D]/10 transition-all shadow-sm hover:-translate-y-1"
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-transparent border border-white/30 text-white font-bold rounded-lg hover:bg-white dark:bg-[#1D0A2D]/10 transition-all shadow-sm hover:-translate-y-1 text-sm sm:text-base w-full sm:w-auto"
             >
               <MessageCircle size={20} className="text-green-400" />
               <span>WhatsApp Order</span>
@@ -189,22 +209,63 @@ const Hero = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5, duration: 0.6 }}
-            className="w-full max-w-xl mb-12"
+            className="w-full max-w-xl mx-auto lg:mx-0 mb-12 px-2 sm:px-0"
           >
-            <form onSubmit={handleSearch} className="relative w-full mb-4">
-              <input 
-                type="text" 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search cakes, flavors, occasions..." 
-                className="w-full bg-[#201026]/80 border border-white/20 text-white rounded-full py-4 pl-6 pr-12 focus:outline-none focus:border-[#FACC15] transition-colors placeholder:text-[#887890]"
-              />
-              <button type="submit" className="absolute right-4 top-1/2 -translate-y-1/2 text-[#887890] hover:text-[#FACC15] transition-colors">
-                <Search size={20} />
-              </button>
-            </form>
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 whitespace-nowrap">
-              <span className="text-[#887890] text-sm font-medium mr-1 shrink-0">Trending:</span>
+            <div className="relative w-full mb-4">
+              <form onSubmit={handleSearch} className="relative w-full">
+                <input 
+                  type="text" 
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setShowSuggestions(true); }}
+                  onFocus={() => setShowSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+                  placeholder="Search cakes, flavors..." 
+                  className="w-full bg-[#201026]/80 border border-white/20 text-white rounded-full py-3 sm:py-4 pl-5 sm:pl-6 pr-12 focus:outline-none focus:border-[#FACC15] transition-colors placeholder:text-[#887890] text-sm sm:text-base"
+                />
+                <button type="submit" className="absolute right-4 top-1/2 -translate-y-1/2 text-[#887890] hover:text-[#FACC15] transition-colors">
+                  <Search size={20} />
+                </button>
+              </form>
+              
+              {/* Search Suggestions Dropdown */}
+              <AnimatePresence>
+                {showSuggestions && searchQuery.trim() && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-[#201026] rounded-xl shadow-2xl overflow-hidden z-50 border border-black/5 dark:border-white/10"
+                  >
+                    {filteredProducts.length > 0 ? (
+                      <ul>
+                        {filteredProducts.map(product => (
+                          <li key={product.id} className="border-b border-black/5 dark:border-white/10 last:border-0">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/cakes?q=${encodeURIComponent(product.name)}`)}
+                              className="w-full text-left px-4 py-3 hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-center gap-3"
+                            >
+                              <img src={product.image || 'https://via.placeholder.com/40'} alt="" className="w-10 h-10 rounded-lg object-cover" />
+                              <div className="flex flex-col">
+                                <span className="text-sm font-semibold text-gray-900 dark:text-white line-clamp-1">{product.name}</span>
+                                <span className="text-xs text-gray-500 dark:text-gray-400">Rs. {product.price}</span>
+                              </div>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                        No cakes found for "{searchQuery}"
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+            
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 whitespace-nowrap pl-2">
+              <span className="text-[#887890] text-xs sm:text-sm font-medium mr-1 shrink-0">Trending:</span>
               {trendingFlavors.map(flavor => (
                 <button
                   key={flavor}
