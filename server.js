@@ -60,6 +60,7 @@ app.get('/api/products', (req, res) => {
     res.json(products.map(p => ({
       ...p,
       features: p.features ? JSON.parse(p.features) : [],
+      options: p.options ? JSON.parse(p.options) : {},
       isCustomDesign: Boolean(p.isCustomDesign),
       isBestSeller: Boolean(p.isBestSeller)
     })));
@@ -72,8 +73,8 @@ app.post('/api/products', (req, res) => {
   try {
     const p = req.body;
     const stmt = db.prepare(`
-      INSERT OR REPLACE INTO products (id, name, price, category, occasion, rating, reviews, image, description, features, isCustomDesign, isBestSeller, isPerLb, isActive)
-      VALUES (@id, @name, @price, @category, @occasion, @rating, @reviews, @image, @description, @features, @isCustomDesign, @isBestSeller, @isPerLb, @isActive)
+      INSERT OR REPLACE INTO products (id, name, price, category, occasion, rating, reviews, image, description, features, isCustomDesign, isBestSeller, isPerLb, isActive, options)
+      VALUES (@id, @name, @price, @category, @occasion, @rating, @reviews, @image, @description, @features, @isCustomDesign, @isBestSeller, @isPerLb, @isActive, @options)
     `);
     stmt.run({
       id: p.id || Date.now().toString(),
@@ -89,7 +90,8 @@ app.post('/api/products', (req, res) => {
       isCustomDesign: p.isCustomDesign ? 1 : 0,
       isBestSeller: p.isBestSeller ? 1 : 0,
       isPerLb: p.isPerLb ? 1 : 0,
-      isActive: p.isActive !== false ? 1 : 0
+      isActive: p.isActive !== false ? 1 : 0,
+      options: JSON.stringify(p.options || {})
     });
     res.json({ success: true });
   } catch (error) {

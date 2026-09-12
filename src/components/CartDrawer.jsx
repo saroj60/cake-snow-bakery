@@ -78,6 +78,11 @@ const CartDrawer = () => {
     let orderList = cartItems.map(item => {
       const itemTotal = item.price === 'TBD' ? 'Price TBD' : `Rs. ${(item.price * item.quantity).toFixed(2)}`;
       let line = `• ${item.name} (x${item.quantity}) - ${itemTotal}`;
+      if (item.selectedOptions) {
+        Object.entries(item.selectedOptions).forEach(([key, value]) => {
+          if (value) line += `\n  ${key}: ${value}`;
+        });
+      }
       if (item.messageOnCake) line += `\n  Message on Cake: "${item.messageOnCake}"`;
       line += `\n  Photo: ${item.image}`;
       return line;
@@ -120,7 +125,8 @@ const CartDrawer = () => {
         price: item.price,
         quantity: item.quantity,
         image: item.image,
-        messageOnCake: item.messageOnCake
+        messageOnCake: item.messageOnCake,
+        selectedOptions: item.selectedOptions
       })),
       total: getCartTotal()
     };
@@ -200,6 +206,14 @@ const CartDrawer = () => {
                       <div className="flex justify-between items-start">
                         <div className="pr-2">
                           <h4 className="font-semibold text-primary">{item.name}</h4>
+                          {item.selectedOptions && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {Object.entries(item.selectedOptions).map(([key, value]) => {
+                                if (!value) return null;
+                                return <span key={key} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm capitalize">{key}: {value}</span>
+                              })}
+                            </div>
+                          )}
                           {item.messageOnCake && (
                             <p className="text-xs text-on-surface-variant italic mt-1 font-medium bg-surface-variant/50 inline-block px-2 py-0.5 rounded">Msg: "{item.messageOnCake}"</p>
                           )}

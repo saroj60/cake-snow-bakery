@@ -21,7 +21,15 @@ const Products = () => {
     occasion: 'General / Any',
     isActive: true,
     isPerLb: false,
-    isBestSeller: false
+    isBestSeller: false,
+    options: {
+      sizes: false,
+      temps: false,
+      boxes: false,
+      sliced: false,
+      wrapping: false,
+      messageCard: false
+    }
   });
 
   const [imageFile, setImageFile] = useState(null);
@@ -49,7 +57,15 @@ const Products = () => {
     if (product) {
       setFormData({
         ...product,
-        occasion: product.occasion || 'General / Any'
+        occasion: product.occasion || 'General / Any',
+        options: product.options || {
+          sizes: false,
+          temps: false,
+          boxes: false,
+          sliced: false,
+          wrapping: false,
+          messageCard: false
+        }
       });
     } else {
       setFormData({
@@ -62,7 +78,15 @@ const Products = () => {
         occasion: 'General / Any',
         isActive: userRole === 'admin',
         isPerLb: false,
-        isBestSeller: false
+        isBestSeller: false,
+        options: {
+          sizes: false,
+          temps: false,
+          boxes: false,
+          sliced: false,
+          wrapping: false,
+          messageCard: false
+        }
       });
     }
     setIsModalOpen(true);
@@ -280,25 +304,62 @@ const Products = () => {
                       <option value="Buying a new home">Buying a new home</option>
                     </select>
                   </div>
+                  <div className="md:col-span-2 p-4 bg-surface-container-low rounded-lg border border-outline-variant/30">
+                    <label className="block text-sm font-bold mb-3 text-primary border-b border-outline-variant/30 pb-2">Custom Specifications</label>
+                    <div className="flex flex-wrap gap-6">
+                      {formData.category === 'Cakes' && (
+                        <label className="flex items-center cursor-pointer whitespace-nowrap">
+                          <input type="checkbox" checked={formData.isPerLb || false} onChange={e => setFormData({...formData, isPerLb: e.target.checked})} className="mr-2 accent-primary w-4 h-4" />
+                          <span className="text-sm font-medium text-on-surface">Priced Per lb?</span>
+                        </label>
+                      )}
+                      {formData.category === 'Coffee' && (
+                        <>
+                          <label className="flex items-center cursor-pointer whitespace-nowrap">
+                            <input type="checkbox" checked={formData.options?.sizes || false} onChange={e => setFormData({...formData, options: {...formData.options, sizes: e.target.checked}})} className="mr-2 accent-primary w-4 h-4" />
+                            <span className="text-sm font-medium text-on-surface">Offer Sizes (S, M, L)?</span>
+                          </label>
+                          <label className="flex items-center cursor-pointer whitespace-nowrap">
+                            <input type="checkbox" checked={formData.options?.temps || false} onChange={e => setFormData({...formData, options: {...formData.options, temps: e.target.checked}})} className="mr-2 accent-primary w-4 h-4" />
+                            <span className="text-sm font-medium text-on-surface">Offer Hot/Iced?</span>
+                          </label>
+                        </>
+                      )}
+                      {['Pastries', 'Donuts', 'Cookies'].includes(formData.category) && (
+                        <label className="flex items-center cursor-pointer whitespace-nowrap">
+                          <input type="checkbox" checked={formData.options?.boxes || false} onChange={e => setFormData({...formData, options: {...formData.options, boxes: e.target.checked}})} className="mr-2 accent-primary w-4 h-4" />
+                          <span className="text-sm font-medium text-on-surface">Sold in Quantities (1, 6, 12)?</span>
+                        </label>
+                      )}
+                      {formData.category === 'Bread' && (
+                        <label className="flex items-center cursor-pointer whitespace-nowrap">
+                          <input type="checkbox" checked={formData.options?.sliced || false} onChange={e => setFormData({...formData, options: {...formData.options, sliced: e.target.checked}})} className="mr-2 accent-primary w-4 h-4" />
+                          <span className="text-sm font-medium text-on-surface">Offer Sliced Option?</span>
+                        </label>
+                      )}
+                      {['Gifts', 'Decorations'].includes(formData.category) && (
+                        <>
+                          <label className="flex items-center cursor-pointer whitespace-nowrap">
+                            <input type="checkbox" checked={formData.options?.wrapping || false} onChange={e => setFormData({...formData, options: {...formData.options, wrapping: e.target.checked}})} className="mr-2 accent-primary w-4 h-4" />
+                            <span className="text-sm font-medium text-on-surface">Offer Gift Wrapping?</span>
+                          </label>
+                          <label className="flex items-center cursor-pointer whitespace-nowrap">
+                            <input type="checkbox" checked={formData.options?.messageCard || false} onChange={e => setFormData({...formData, options: {...formData.options, messageCard: e.target.checked}})} className="mr-2 accent-primary w-4 h-4" />
+                            <span className="text-sm font-medium text-on-surface">Include Message Card?</span>
+                          </label>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
                   {userRole === 'admin' && (
                     <div>
                       <label className="block text-sm font-medium mb-1 text-on-surface">Price (Rs.) *</label>
-                      <div className="flex items-center gap-4">
-                        <input 
-                          type="number" step="0.01" min="0" required={userRole === 'admin'}
-                          value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})}
-                          className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none"
-                        />
-                        <label className="flex items-center cursor-pointer whitespace-nowrap">
-                          <input 
-                            type="checkbox" 
-                            checked={formData.isPerLb || false} 
-                            onChange={e => setFormData({...formData, isPerLb: e.target.checked})}
-                            className="mr-2 accent-primary w-4 h-4 rounded border-outline-variant"
-                          />
-                          <span className="text-sm font-medium text-on-surface">Per lb</span>
-                        </label>
-                      </div>
+                      <input 
+                        type="number" step="0.01" min="0" required={userRole === 'admin'}
+                        value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})}
+                        className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none"
+                      />
                     </div>
                   )}
                   {userRole === 'admin' && (

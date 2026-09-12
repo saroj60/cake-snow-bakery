@@ -23,6 +23,13 @@ const ProductCustomization = ({ product, basePrice, totalPrice, setTotalPrice })
   const [message, setMessage] = useState('');
   const [instructions, setInstructions] = useState('');
   
+  const [size, setSize] = useState('Regular');
+  const [temp, setTemp] = useState('Hot');
+  const [box, setBox] = useState('Single');
+  const [sliced, setSliced] = useState('No');
+  const [wrapping, setWrapping] = useState('No');
+  const [messageCard, setMessageCard] = useState('');
+  
 
   // Recalculate price
   useEffect(() => {
@@ -36,14 +43,40 @@ const ProductCustomization = ({ product, basePrice, totalPrice, setTotalPrice })
 
 
   const handleAddToCart = () => {
-    addToCart({
-      id: `${product.id}-${Date.now()}`, // unique id for cart
-      name: product.name,
-      price: totalPrice,
-      image: product.images?.[0] || product.image,
-      quantity: 1,
-      customizations: { weight, flavor, shape, isEggless, message, instructions }
-    });
+    const hasOptions = product.options && Object.values(product.options).some(v => v);
+
+    if (hasOptions) {
+      const selectedOptions = {
+        size: product.options.sizes ? size : null,
+        temp: product.options.temps ? temp : null,
+        box: product.options.boxes ? box : null,
+        sliced: product.options.sliced ? sliced : null,
+        wrapping: product.options.wrapping ? wrapping : null,
+        messageCard: product.options.messageCard ? messageCard : null
+      };
+
+      const optionsString = JSON.stringify(selectedOptions);
+      const hash = btoa(optionsString).replace(/=/g, '').substring(0, 10);
+
+      addToCart({
+        ...product,
+        id: `${product.id}-${hash}`,
+        price: totalPrice,
+        selectedOptions: selectedOptions,
+        instructions: instructions
+      });
+    } else {
+      addToCart({
+        ...product,
+        id: `${product.id}-${weight}lb-${isEggless ? 'eggless' : 'reg'}-${flavor.replace(/\s+/g, '')}-${shape}`,
+        name: `${product.name} (${weight} lb${isEggless ? ', Eggless' : ''})`,
+        price: totalPrice,
+        messageOnCake: message,
+        flavor: flavor,
+        shape: shape,
+        instructions: instructions
+      });
+    }
   };
 
   const handleBuyNow = () => {
@@ -82,83 +115,173 @@ const ProductCustomization = ({ product, basePrice, totalPrice, setTotalPrice })
       {/* Customization Options */}
       <div className="flex flex-col gap-5">
         
-        {/* Weight */}
-        <div>
-          <label className="block text-sm font-medium text-on-surface mb-2">Cake Weight (Pounds)</label>
-          <select 
-            value={weight} 
-            onChange={(e) => setWeight(parseFloat(e.target.value))}
-            className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all appearance-none"
-          >
-            {WEIGHTS.map(w => (
-              <option key={w} value={w}>{w} Pound{w > 1 ? 's' : ''}</option>
-            ))}
-          </select>
-        </div>
+        {product.options && Object.values(product.options).some(v => v) ? (
+          <>
+            {product.options.sizes && (
+              <div>
+                <label className="block text-sm font-medium text-on-surface mb-2">Size</label>
+                <select 
+                  value={size} 
+                  onChange={(e) => setSize(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all appearance-none"
+                >
+                  <option value="Small">Small</option>
+                  <option value="Regular">Regular</option>
+                  <option value="Large">Large</option>
+                </select>
+              </div>
+            )}
+            
+            {product.options.temps && (
+              <div>
+                <label className="block text-sm font-medium text-on-surface mb-2">Temperature</label>
+                <select 
+                  value={temp} 
+                  onChange={(e) => setTemp(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all appearance-none"
+                >
+                  <option value="Hot">Hot</option>
+                  <option value="Iced">Iced</option>
+                </select>
+              </div>
+            )}
 
-        {/* Flavor */}
-        <div>
-          <label className="block text-sm font-medium text-on-surface mb-2">Cake Flavor</label>
-          <select 
-            value={flavor} 
-            onChange={(e) => setFlavor(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all appearance-none"
-          >
-            {FLAVORS.map(f => (
-              <option key={f} value={f}>{f}</option>
-            ))}
-          </select>
-        </div>
+            {product.options.boxes && (
+              <div>
+                <label className="block text-sm font-medium text-on-surface mb-2">Quantity</label>
+                <select 
+                  value={box} 
+                  onChange={(e) => setBox(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all appearance-none"
+                >
+                  <option value="Single">Single Piece</option>
+                  <option value="Box of 6">Box of 6</option>
+                  <option value="Box of 12">Box of 12</option>
+                </select>
+              </div>
+            )}
 
-        {/* Shape */}
-        <div>
-          <label className="block text-sm font-medium text-on-surface mb-2">Cake Shape</label>
-          <div className="flex flex-wrap gap-3">
-            {['Round', 'Square', 'Heart', 'Rectangle'].map(s => (
-              <label key={s} className="cursor-pointer">
+            {product.options.sliced && (
+              <div>
+                <label className="block text-sm font-medium text-on-surface mb-2">Sliced?</label>
+                <select 
+                  value={sliced} 
+                  onChange={(e) => setSliced(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all appearance-none"
+                >
+                  <option value="No">Whole Loaf</option>
+                  <option value="Yes">Sliced</option>
+                </select>
+              </div>
+            )}
+
+            {product.options.wrapping && (
+              <div>
+                <label className="block text-sm font-medium text-on-surface mb-2">Gift Wrapping?</label>
+                <select 
+                  value={wrapping} 
+                  onChange={(e) => setWrapping(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all appearance-none"
+                >
+                  <option value="No">No Wrapping</option>
+                  <option value="Yes">Yes, wrap it beautifully (+ Rs. 50)</option>
+                </select>
+              </div>
+            )}
+            
+            {product.options.messageCard && (
+              <div>
+                <label className="block text-sm font-medium text-on-surface mb-2">Message Card (Optional)</label>
                 <input 
-                  type="radio" 
-                  name="shape" 
-                  value={s} 
-                  checked={shape === s}
-                  onChange={() => setShape(s)}
-                  className="hidden" 
+                  type="text" 
+                  placeholder="e.g. Happy Anniversary!"
+                  maxLength={40}
+                  value={messageCard}
+                  onChange={(e) => setMessageCard(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all"
                 />
-                <span className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all ${shape === s ? 'bg-primary/10 border-primary text-primary' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-low'}`}>
-                  {s}
-                </span>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            {/* Weight */}
+            <div>
+              <label className="block text-sm font-medium text-on-surface mb-2">Cake Weight (Pounds)</label>
+              <select 
+                value={weight} 
+                onChange={(e) => setWeight(parseFloat(e.target.value))}
+                className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all appearance-none"
+              >
+                {WEIGHTS.map(w => (
+                  <option key={w} value={w}>{w} Pound{w > 1 ? 's' : ''}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Flavor */}
+            <div>
+              <label className="block text-sm font-medium text-on-surface mb-2">Cake Flavor</label>
+              <select 
+                value={flavor} 
+                onChange={(e) => setFlavor(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all appearance-none"
+              >
+                {FLAVORS.map(f => (
+                  <option key={f} value={f}>{f}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Shape */}
+            <div>
+              <label className="block text-sm font-medium text-on-surface mb-2">Cake Shape</label>
+              <div className="flex flex-wrap gap-3">
+                {['Round', 'Square', 'Heart', 'Rectangle'].map(s => (
+                  <label key={s} className="cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="shape" 
+                      value={s} 
+                      checked={shape === s}
+                      onChange={() => setShape(s)}
+                      className="hidden" 
+                    />
+                    <span className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all ${shape === s ? 'bg-primary/10 border-primary text-primary' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-low'}`}>
+                      {s}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Egg Option */}
+            <div className="flex items-center justify-between p-4 rounded-xl border border-outline-variant bg-surface-container-lowest">
+              <div>
+                <p className="text-sm font-medium text-on-surface">Eggless Option</p>
+                <p className="text-xs text-on-surface-variant">+ Rs. 150 extra</p>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" className="sr-only peer" checked={isEggless} onChange={(e) => setIsEggless(e.target.checked)} />
+                <div className="w-11 h-6 bg-outline-variant/30 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:bg-[#1D0A2D] after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
               </label>
-            ))}
-          </div>
-        </div>
+            </div>
 
-        {/* Egg Option */}
-        <div className="flex items-center justify-between p-4 rounded-xl border border-outline-variant bg-surface-container-lowest">
-          <div>
-            <p className="text-sm font-medium text-on-surface">Eggless Option</p>
-            <p className="text-xs text-on-surface-variant">+ Rs. 150 extra</p>
-          </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" className="sr-only peer" checked={isEggless} onChange={(e) => setIsEggless(e.target.checked)} />
-            <div className="w-11 h-6 bg-outline-variant/30 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:bg-[#1D0A2D] after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-          </label>
-        </div>
-
-        {/* Cake Message */}
-        <div>
-          <label className="block text-sm font-medium text-on-surface mb-2">Cake Message (Optional)</label>
-          <input 
-            type="text" 
-            placeholder="e.g. Happy Birthday Aayush"
-            maxLength={40}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all"
-          />
-          <p className="text-xs text-on-surface-variant mt-1 text-right">{message.length}/40</p>
-        </div>
-
-
+            {/* Cake Message */}
+            <div>
+              <label className="block text-sm font-medium text-on-surface mb-2">Cake Message (Optional)</label>
+              <input 
+                type="text" 
+                placeholder="e.g. Happy Birthday Aayush"
+                maxLength={40}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface focus:ring-2 focus:ring-primary outline-none transition-all"
+              />
+              <p className="text-xs text-on-surface-variant mt-1 text-right">{message.length}/40</p>
+            </div>
+          </>
+        )}
 
         {/* Special Instructions */}
         <div>

@@ -175,6 +175,14 @@ const Orders = () => {
                               )}
                               <div className="flex flex-col">
                                 <span><span className="font-medium">{item.quantity}x</span> {item.name}</span>
+                                {item.selectedOptions && (
+                                  <div className="flex flex-wrap gap-1 mt-0.5">
+                                    {Object.entries(item.selectedOptions).map(([key, value]) => {
+                                      if (!value) return null;
+                                      return <span key={key} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm capitalize">{key}: {value}</span>
+                                    })}
+                                  </div>
+                                )}
                                 {item.messageOnCake && (
                                   <span className="text-xs italic text-on-surface-variant mt-0.5">Msg: "{item.messageOnCake}"</span>
                                 )}

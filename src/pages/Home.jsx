@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { getProducts } from '../services/db';
 import { useCart } from '../context/CartContext';
-import { ShoppingBag, Star, ArrowRight, Sparkles, MessageCircle, Clock, Heart, BadgeCheck } from 'lucide-react';
+import { ShoppingBag, Star, ArrowRight, Sparkles, MessageCircle, Clock, Heart, BadgeCheck, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Hero from '../components/Hero';
 import WhyChooseUs from '../components/WhyChooseUs';
@@ -142,11 +142,55 @@ const Home = () => {
     return () => clearInterval(timer);
   }, []);
 
+  const [selectedProductForOptions, setSelectedProductForOptions] = useState(null);
+  const [productOptions, setProductOptions] = useState({});
+
   const handleAddToCartClick = (product) => {
-    setSelectedCakeForCustomization(product);
-    setCustomOptions({ weight: 1, isEggless: false, message: '', flavor: 'Default / As Displayed', shape: 'Round' });
+    const hasOptions = product.options && Object.values(product.options).some(v => v);
+    
+    if (hasOptions) {
+      setSelectedProductForOptions(product);
+      setProductOptions({
+        size: product.options.sizes ? 'Regular' : null,
+        temp: product.options.temps ? 'Hot' : null,
+        box: product.options.boxes ? 'Single' : null,
+        sliced: product.options.sliced ? 'No' : null,
+        wrapping: product.options.wrapping ? 'No' : null,
+        messageCard: product.options.messageCard ? '' : null,
+      });
+      return;
+    }
+
+    if (product.category === 'Cakes' || product.isPerLb) {
+      setSelectedCakeForCustomization(product);
+      setCustomOptions({ weight: 1, isEggless: false, message: '', flavor: 'Default / As Displayed', shape: 'Round' });
+      return;
+    }
+
+    addToCart({
+      ...product,
+      id: `${product.id}-1`,
+      price: typeof product.price === 'string' ? parseFloat(product.price.replace(/,/g, '')) : product.price,
+      messageOnCake: '',
+      flavor: undefined,
+      shape: undefined
+    });
+    toast.success('Added to cart!');
   };
 
+  const confirmOptionsAddToCart = () => {
+    const optionsString = JSON.stringify(productOptions);
+    const hash = btoa(optionsString).replace(/=/g, '').substring(0, 10);
+    
+    addToCart({
+      ...selectedProductForOptions,
+      id: `${selectedProductForOptions.id}-${hash}`,
+      price: typeof selectedProductForOptions.price === 'string' ? parseFloat(selectedProductForOptions.price.replace(/,/g, '')) : selectedProductForOptions.price,
+      selectedOptions: productOptions
+    });
+    toast.success('Added to cart!');
+    setSelectedProductForOptions(null);
+  };
   const handleConfirmAddToCart = () => {
     if (!selectedCakeForCustomization) return;
     
@@ -961,6 +1005,126 @@ const Home = () => {
                     Add Stamp (Demo)
                   </button>
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Product Options Modal */}
+      {selectedProductForOptions && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white dark:bg-[#1D0A2D] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden relative">
+            <button 
+              onClick={() => setSelectedProductForOptions(null)}
+              className="absolute right-4 top-4 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white bg-gray-100 dark:bg-[#201026] p-2 rounded-full transition-colors z-10"
+            >
+              <X size={20} />
+            </button>
+            
+            <div className="p-6">
+              <div className="flex items-center gap-4 mb-6">
+                <img src={selectedProductForOptions.image} alt="" className="w-20 h-20 rounded-xl object-cover shadow-sm" />
+                <div>
+                  <h3 className="font-bold text-xl text-[#0D47A1] dark:text-white">{selectedProductForOptions.name}</h3>
+                  <p className="text-[#6B1FA6] font-semibold">Rs. {selectedProductForOptions.price}</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {selectedProductForOptions.options.sizes && (
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Size</label>
+                    <select 
+                      value={productOptions.size || 'Regular'} 
+                      onChange={e => setProductOptions({...productOptions, size: e.target.value})}
+                      className="w-full p-3 rounded-xl bg-gray-50 dark:bg-[#201026] border border-gray-200 dark:border-white/10 outline-none focus:border-[#0D47A1]"
+                    >
+                      <option value="Small">Small</option>
+                      <option value="Regular">Regular</option>
+                      <option value="Large">Large</option>
+                    </select>
+                  </div>
+                )}
+                
+                {selectedProductForOptions.options.temps && (
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Temperature</label>
+                    <select 
+                      value={productOptions.temp || 'Hot'} 
+                      onChange={e => setProductOptions({...productOptions, temp: e.target.value})}
+                      className="w-full p-3 rounded-xl bg-gray-50 dark:bg-[#201026] border border-gray-200 dark:border-white/10 outline-none focus:border-[#0D47A1]"
+                    >
+                      <option value="Hot">Hot</option>
+                      <option value="Iced">Iced</option>
+                    </select>
+                  </div>
+                )}
+
+                {selectedProductForOptions.options.boxes && (
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Quantity</label>
+                    <select 
+                      value={productOptions.box || 'Single'} 
+                      onChange={e => setProductOptions({...productOptions, box: e.target.value})}
+                      className="w-full p-3 rounded-xl bg-gray-50 dark:bg-[#201026] border border-gray-200 dark:border-white/10 outline-none focus:border-[#0D47A1]"
+                    >
+                      <option value="Single">Single Piece</option>
+                      <option value="Box of 6">Box of 6</option>
+                      <option value="Box of 12">Box of 12</option>
+                    </select>
+                  </div>
+                )}
+
+                {selectedProductForOptions.options.sliced && (
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Sliced?</label>
+                    <select 
+                      value={productOptions.sliced || 'No'} 
+                      onChange={e => setProductOptions({...productOptions, sliced: e.target.value})}
+                      className="w-full p-3 rounded-xl bg-gray-50 dark:bg-[#201026] border border-gray-200 dark:border-white/10 outline-none focus:border-[#0D47A1]"
+                    >
+                      <option value="No">Whole Loaf</option>
+                      <option value="Yes">Sliced</option>
+                    </select>
+                  </div>
+                )}
+
+                {selectedProductForOptions.options.wrapping && (
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Gift Wrapping?</label>
+                    <select 
+                      value={productOptions.wrapping || 'No'} 
+                      onChange={e => setProductOptions({...productOptions, wrapping: e.target.value})}
+                      className="w-full p-3 rounded-xl bg-gray-50 dark:bg-[#201026] border border-gray-200 dark:border-white/10 outline-none focus:border-[#0D47A1]"
+                    >
+                      <option value="No">No Wrapping</option>
+                      <option value="Yes">Yes, wrap it beautifully (+ Rs. 50)</option>
+                    </select>
+                  </div>
+                )}
+                
+                {selectedProductForOptions.options.messageCard && (
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Message Card (Optional)</label>
+                    <input 
+                      type="text" 
+                      placeholder="E.g., Happy Anniversary!"
+                      value={productOptions.messageCard || ''} 
+                      onChange={e => setProductOptions({...productOptions, messageCard: e.target.value})}
+                      className="w-full p-3 rounded-xl bg-gray-50 dark:bg-[#201026] border border-gray-200 dark:border-white/10 outline-none focus:border-[#0D47A1]"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-8">
+                <button 
+                  onClick={confirmOptionsAddToCart}
+                  className="w-full py-4 rounded-xl bg-[#0D47A1] text-white font-bold hover:bg-[#6B1FA6] transition-all shadow-md flex items-center justify-center gap-2 active:scale-95"
+                >
+                  <ShoppingBag size={18} />
+                  <span>Confirm & Add to Cart</span>
+                </button>
               </div>
             </div>
           </div>
